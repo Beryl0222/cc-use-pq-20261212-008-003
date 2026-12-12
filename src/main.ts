@@ -4,6 +4,7 @@ import { code, count } from "./observations/schema.js";
 import { locateOrigin, provenanceDiff } from "./observations/reconcile.js";
 import { sourceStatus } from "./observations/archive.js";
 import { instructorWindows, learnerHistory, sourceDependencies } from "./lesson/explain.js";
+import { delegationReport } from "./lesson/delegation.js";
 import { assess } from "./lesson/review.js";
 import { classReport, differences, instrumentReport } from "./lesson/registry.js";
 import { loadBytes, loadReceipt, workspace } from "./custody/read-files.js";
@@ -17,6 +18,7 @@ const help = [
   "changes CHUNK MAX PREVIOUS... -- CURRENT...",
   "review CHUNK SESSION AT STATION=FILE...",
   "dependencies CHUNK SESSION AT MAX STATION=FILE...",
+  "delegations CHUNK SESSION AT MAX STATION=FILE...",
   "learner CHUNK CLASS LEARNER AT MAX STATION=FILE...",
   "credential CHUNK CLASS INSTRUCTOR LEVEL LOW HIGH MAX STATION=FILE...",
   "class CHUNK CLASS AT LIMIT STATION=FILE...",
@@ -102,6 +104,9 @@ export async function command(params: string[]) {
   }
   if (action === "dependencies") {
     return sourceDependencies(await read(args.slice(3)), subject, at, num(args[2], "limit", 1, 200));
+  }
+  if (action === "delegations") {
+    return delegationReport(await read(args.slice(3)), subject, num(args[2], "limit", 1, 200));
   }
   if (action === "class") {
     return classReport(await read(args.slice(3)), subject, at, num(args[2], "limit", 1, 200));

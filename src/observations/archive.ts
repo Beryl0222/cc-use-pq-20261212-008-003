@@ -11,7 +11,10 @@ export interface Collection {
   attestations: Map<string, SignedItem<Extract<Evidence, { kind: "lecturer" }>>[]>;
   sky: Map<string, SignedItem<Extract<Evidence, { kind: "weather" }>>[]>;
   registrations: Map<string, SignedItem<Extract<Evidence, { kind: "reservation" }>>[]>;
+  delegations: Map<string, SignedItem<Extract<Evidence, { kind: "delegation" }>>[]>;
 }
+
+export const sourceLimit = 16;
 
 export const compareOrigin = (a: Original, b: Original) => a.origin.localeCompare(b.origin, "en") || a.ordinal - b.ordinal;
 
@@ -26,14 +29,15 @@ function append<T>(map: Map<string, T[]>, tag: string, row: T) {
 }
 
 export function archive(logs: ParsedLog[]): Collection {
-  if (logs.length > 32 || logs.reduce((sum, row) => sum + row.bytes, 0) > limits.collection) {
-    throw new RangeError("collection byte budget exceeded");
+  if (logs.length > sourceLimit || logs.reduce((sum, row) => sum + row.bytes, 0) > limits.collection) {
+    throw new RangeError("collection byte or source budget exceeded");
   }
   if (logs.reduce((sum, row) => sum + row.entries.length, 0) > 25_000) {
     throw new RangeError("collection record limit exceeded");
   }
   const data: Collection = { sources: [], values: new Map(), conflicts: new Map(),
-    captures: new Map(), audits: new Map(), attestations: new Map(), sky: new Map(), registrations: new Map() };
+    captures: new Map(), audits: new Map(), attestations: new Map(), sky: new Map(), registrations: new Map(),
+    delegations: new Map() };
   const seen = new Set<string>();
   const grouped = new Map<string, Map<string, SignedItem>>();
   for (const log of logs.toSorted((a, b) => a.source.localeCompare(b.source, "en"))) {
@@ -75,6 +79,8 @@ export function archive(logs: ParsedLog[]): Collection {
       append(data.sky, record.telescope, { record, witnesses: row.witnesses });
     } else if (record.kind === "reservation") {
       append(data.registrations, record.session, { record, witnesses: row.witnesses });
+    } else if (record.kind === "delegation") {
+      append(data.delegations, record.session, { record, witnesses: row.witnesses });
     }
   }
   return data;

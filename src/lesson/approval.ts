@@ -49,8 +49,16 @@ export function approve(collection: Collection, session: Session, target: Eviden
   }
   const matching = fit.filter(row => row.record.at === latest);
   const decisions = new Set(matching.map(row => row.record.outcome));
-  const competing = Array.from(collection.conflicts.values()).flat().filter(row =>
-    row.record.kind === "audit" && row.record.target === target.id && row.record.at >= latest && row.record.at <= at);
+  const competing = Array.from(collection.conflicts.values()).flat().filter(row => {
+    if (row.record.kind !== "audit" || row.record.target !== target.id
+      || row.record.at < latest || row.record.at > at) {
+      return false;
+    }
+    const reviewAt = row.record.at;
+    return (collection.attestations.get(row.record.observer) ?? []).some(item =>
+      item.record.classId === session.classId && item.record.scope === target.kind
+      && item.record.from <= reviewAt && item.record.to > reviewAt);
+  });
   const state = competing.length || decisions.size > 1 ? "conflicting" : !decisions.size ? "missing"
     : decisions.has("accepted") ? "approved" : "refused";
   const observers = Array.from(new Set(matching.map(row => row.record.observer))).sort();

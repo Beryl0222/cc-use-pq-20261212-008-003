@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { count, code } from "../observations/schema.js";
 import { limits } from "../xml/tokenizer.js";
 import { DocumentStream } from "../xml/ledger-reader.js";
-import { archive } from "../observations/archive.js";
+import { archive, sourceLimit } from "../observations/archive.js";
 
 export async function scanFile(path: string, cap: number, consume: (value: Buffer) => void, blockSize: number) {
   count(cap, 0, limits.collection, "read limit");
@@ -35,8 +35,8 @@ export async function scanFile(path: string, cap: number, consume: (value: Buffe
 }
 
 export async function workspace(files: string[], size: number) {
-  if (!files.length || files.length > 32) {
-    throw new RangeError("supply one to thirty-two station sources");
+  if (!files.length || files.length > sourceLimit) {
+    throw new RangeError("supply one to sixteen station sources");
   }
   const known = new Set();
   const docs = [];

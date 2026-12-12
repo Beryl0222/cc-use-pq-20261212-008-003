@@ -1,6 +1,6 @@
 import { hash } from "../xml/tokenizer.js";
 
-export type TableName = "session" | "capture" | "weather" | "audit" | "lecturer" | "reservation";
+export type TableName = "session" | "capture" | "weather" | "audit" | "lecturer" | "reservation" | "delegation";
 
 export interface Session {
   kind: "session";
@@ -64,7 +64,16 @@ export interface Reservation {
   seats: number;
 }
 
-export type Evidence = Session | Capture | Weather | Audit | Lecturer | Reservation;
+export interface Delegation {
+  kind: "delegation";
+  id: string;
+  session: string;
+  origin: string;
+  from: number;
+  to: number;
+}
+
+export type Evidence = Session | Capture | Weather | Audit | Lecturer | Reservation | Delegation;
 export type Original = { origin: string; ordinal: number; from: number; to: number; canonical: string };
 export type SignedItem<T extends Evidence = Evidence> = { record: T; witnesses: Original[] };
 
@@ -154,6 +163,12 @@ export function parseEvidence(kind: string, attrs: Record<string, string>, text:
     return { kind, id, classId: code(attrs.class), session: code(attrs.session), learner: code(attrs.learner),
       created: numeric(attrs.created, "reservation minute", 0, 1_000_000), seats: numeric(attrs.seats, "reserved seats", 1, 12) };
   }
+  if (kind === "delegation") {
+    exact(attrs, ["id", "session", "origin", "from", "to"]);
+    const from = numeric(attrs.from, "delegation start", 0, 1_000_000);
+    return { kind, id, session: code(attrs.session), origin: code(attrs.origin), from,
+      to: numeric(attrs.to, "delegation end", from + 1, 1_000_000) };
+  }
   throw new RangeError("unknown observation record");
 }
 
@@ -180,6 +195,8 @@ export function serializeEvidence(row: Evidence): string {
       outcome: row.outcome, snapshot: row.snapshot });
   } else if (row.kind === "lecturer") {
     Object.assign(values, { educator: row.educator, class: row.classId, scope: row.scope, from: row.from, to: row.to });
+  } else if (row.kind === "delegation") {
+    Object.assign(values, { session: row.session, origin: row.origin, from: row.from, to: row.to });
   } else {
     Object.assign(values, { class: row.classId, session: row.session, learner: row.learner, created: row.created, seats: row.seats });
   }
